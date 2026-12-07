@@ -586,8 +586,12 @@ implements OnInit, OnDestroy, ControlValueAccessor {
     }
   }
 
-  public validText(text): boolean {
-    return String(text).trim().length && (!this.validateText || this.validateText(text));
+  public validText(text: string | null): boolean {
+    // The keyword is null until something is typed. Empty text is never valid, so the
+    // host's validateText is only ever asked about real text, never about null.
+    const value = typeof text === 'string' ? text : '';
+
+    return value.trim().length > 0 && (!this.validateText || this.validateText(value));
   }
   
   public get keywordLength(): number {
