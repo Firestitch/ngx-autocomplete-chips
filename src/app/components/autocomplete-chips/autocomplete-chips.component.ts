@@ -461,18 +461,36 @@ implements OnInit, OnDestroy, ControlValueAccessor {
       });
   }
 
-  public blured(): void {  
+  public blured(): void {
+    const keyword = this._getKeyword();
+
+    // Text the box takes is kept as a chip when the focus moves on, as Enter or a comma keeps
+    // it, never thrown away. It is added at once rather than after the delay below, so that a
+    // press on the form's submit button saves it. A pick from the list never blurs the box
+    // first (optionMousedown), so the typed text cannot be added in place of the pick.
+    if (this.allowText && this.validText(keyword)) {
+      this._select({
+        type: DataType.Text,
+        data: keyword,
+      }, false);
+    }
+
+    // Read before the text is cleared, so that confirm can ask about the text left over
+    const unconfirmed = this.confirm && !!this._getKeyword();
+
     of(true)
       .pipe(
         delay(100),
         tap(() => {
           this._focused = false;
-          this.keyword = '';
+
+          if (!unconfirmed) {
+            this.keyword = '';
+          }
+
           this._cdRef.detectChanges();
         }),
-        filter(() => this.confirm),
-        delay(100),
-        filter(() => !!this.keyword),
+        filter(() => unconfirmed),
         switchMap(() => this._dialog.open(ConfirmComponent, {
           disableClose: true,
         })
@@ -535,6 +553,16 @@ implements OnInit, OnDestroy, ControlValueAccessor {
     event.preventDefault();
 
     this._select(value, closePanel);
+
+    // The box loses the focus once the pick is made, as it did when the press blurred it
+    this.inputEl?.blur();
+  }
+
+  // A press on the list keeps the focus in the box until its click picks the option. Blurring
+  // on the press would add or clear the typed text first, and clearing it took the typed
+  // text's own option out of the list, so a press longer than a moment picked nothing.
+  public optionMousedown(event: MouseEvent): void {
+    event.preventDefault();
   }
 
   public optionSelected(event: MatAutocompleteSelectedEvent): void {
@@ -570,6 +598,9 @@ implements OnInit, OnDestroy, ControlValueAccessor {
     const staticDirective: FsAutocompleteChipsStaticDirective = this.staticDirectives.toArray()[index];
     staticDirective.click.emit(event);
     staticDirective.selected.emit(this.keyword);
+
+    // The static option has taken the typed text, so the blur does not add it as a chip too
+    this._clearInput();
 
     if (this.inputEl) {
       this.inputEl.blur();
@@ -702,7 +733,13 @@ implements OnInit, OnDestroy, ControlValueAccessor {
   private _addText(text): void {
     if (this.validText(text)) {
       const textObject = this._createTextItem(text, true);
-      this._updateModel([...this._model, textObject]);
+
+      // A single box holds one value, so typed text replaces it as a picked object does
+      if (!this.multiple) {
+        this._updateModel([textObject]);
+      } else {
+        this._updateModel([...this._model, textObject]);
+      }
     }
   }
 
@@ -748,11 +785,18 @@ implements OnInit, OnDestroy, ControlValueAccessor {
           let keyword = this._getKeyword();
 
           if (this.allowText) {
+            // A comma ends an entry: the text around it becomes chips, never the comma itself
             if (e.data === ',') {
-              this._select({
-                type: DataType.Text,
-                data: keyword,
-              });
+              keyword
+                .split(',')
+                .map((text) => text.trim())
+                .filter((text) => !!text)
+                .forEach((text) => {
+                  this._select({
+                    type: DataType.Text,
+                    data: text,
+                  });
+                });
 
               this._clearInput();
               keyword = '';

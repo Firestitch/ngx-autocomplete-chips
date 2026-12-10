@@ -96,6 +96,7 @@
         <mat-option
             class="option option-text"
             [value]="textData"
+            (mousedown)="optionMousedown($event)"
             [ngClass]="{ valid: textData.valid, 'has-keyword': !!keyword?.length }">
           <div
               class="option-chip"
@@ -144,7 +145,8 @@
       <mat-option
           [ngClass]="{ multiple: multiple }"
           class="option"
-          [value]="item">
+          [value]="item"
+          (mousedown)="optionMousedown($event)">
         <div
             class="option-chip"
             (click)="optionObjectClick($event, item)">
@@ -184,6 +186,7 @@
             <mat-option
                 class="static-option"
                 [disabled]="staticDirective.isDisabled"
+                (mousedown)="optionMousedown($event)"
                 (click)="staticClick($event, i)">
               <ng-template *ngTemplateOutlet="staticDirective.templateRef;context: { keyword: keyword }"></ng-template>
             </mat-option>
