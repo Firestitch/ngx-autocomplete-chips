@@ -359,7 +359,9 @@ implements OnInit, OnDestroy, ControlValueAccessor {
     } else if (event.code === 'Tab') {
       const activeOption = this.autocompleteTrigger.activeOption;
 
-      if(activeOption) {
+      // Tab completes typed text with the highlighted option. With nothing typed it only moves
+      // on: the first suggestion is highlighted on its own, so tabbing through must not add it.
+      if (activeOption && this._getKeyword()) {
         this._select(activeOption.value);
       }
     }
